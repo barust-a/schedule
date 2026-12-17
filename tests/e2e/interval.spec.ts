@@ -2,7 +2,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { INestApplication, Injectable, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Interval } from '../../lib/decorators/index.js';
-import { DUPLICATE_SCHEDULER } from '../../lib/schedule.messages.js';
+import { MAX_TIMER_DELAY } from '../../lib/schedule.constants.js';
+import {
+  DELAY_TOO_LONG,
+  DUPLICATE_SCHEDULER,
+} from '../../lib/schedule.messages.js';
 import { ScheduleModule } from '../../lib/schedule.module.js';
 import { SchedulerRegistry } from '../../lib/scheduler.registry.js';
 import { AppModule } from '../src/app.module.js';
@@ -236,6 +240,50 @@ describe('Interval', () => {
       );
     },
   );
+
+  it('should reject an interval longer than a timer can wait', async () => {
+    const onTick = vi.fn();
+
+    @Injectable()
+    class MonthlyService {
+      @Interval('monthly', 30 * 24 * 60 * 60 * 1000)
+      handleInterval() {
+        onTick();
+      }
+    }
+
+    const module = await Test.createTestingModule({
+      imports: [ScheduleModule.forRoot()],
+      providers: [MonthlyService],
+    }).compile();
+    const longApp = module.createNestApplication();
+
+    await expect(longApp.init()).rejects.toThrow(
+      DELAY_TOO_LONG('Interval', 'monthly', 2_592_000_000),
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onTick).not.toHaveBeenCalled();
+    await longApp.close();
+  });
+
+  it('should accept an interval of the longest delay a timer can wait', async () => {
+    @Injectable()
+    class LongestService {
+      @Interval('longest', MAX_TIMER_DELAY)
+      handleInterval() {}
+    }
+
+    const module = await Test.createTestingModule({
+      imports: [ScheduleModule.forRoot()],
+      providers: [LongestService],
+    }).compile();
+    const longApp = await module.createNestApplication().init();
+
+    expect(
+      longApp.get(SchedulerRegistry).doesExist('interval', 'longest'),
+    ).toBe(true);
+    await longApp.close();
+  });
 
   afterEach(async () => {
     await app.close();

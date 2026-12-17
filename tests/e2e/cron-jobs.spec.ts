@@ -3,7 +3,10 @@ import { INestApplication, Injectable, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { CronJob } from 'cron';
 import { Cron, CronExpression } from '../../lib/index.js';
-import { DUPLICATE_SCHEDULER } from '../../lib/schedule.messages.js';
+import {
+  DELAY_TOO_LONG,
+  DUPLICATE_SCHEDULER,
+} from '../../lib/schedule.messages.js';
 import { ScheduleModule } from '../../lib/schedule.module.js';
 import { SchedulerRegistry } from '../../lib/scheduler.registry.js';
 import { AppModule } from '../src/app.module.js';
@@ -423,6 +426,34 @@ describe('Cron', () => {
       );
     },
   );
+
+  it('should reject an initialDelay longer than a timer can wait', async () => {
+    const onTick = vi.fn();
+
+    @Injectable()
+    class DeferredService {
+      @Cron(CronExpression.EVERY_SECOND, {
+        name: 'deferred',
+        initialDelay: 30 * 24 * 60 * 60 * 1000,
+      })
+      handleCron() {
+        onTick();
+      }
+    }
+
+    const module = await Test.createTestingModule({
+      imports: [ScheduleModule.forRoot()],
+      providers: [DeferredService],
+    }).compile();
+    const deferredApp = module.createNestApplication();
+
+    await expect(deferredApp.init()).rejects.toThrow(
+      DELAY_TOO_LONG('Cron Job', 'deferred', 2_592_000_000),
+    );
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(onTick).not.toHaveBeenCalled();
+    await deferredApp.close();
+  });
 
   afterEach(async () => {
     await app.close();

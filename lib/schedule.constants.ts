@@ -5,3 +5,6 @@ export const SCHEDULE_CRON_OPTIONS = 'SCHEDULE_CRON_OPTIONS';
 export const SCHEDULE_INTERVAL_OPTIONS = 'SCHEDULE_INTERVAL_OPTIONS';
 export const SCHEDULE_TIMEOUT_OPTIONS = 'SCHEDULE_TIMEOUT_OPTIONS';
 export const SCHEDULE_MODULE_OPTIONS = 'SCHEDULE_MODULE_OPTIONS';
+
+/** The longest delay setTimeout and setInterval support, about 24.8 days. */
+export const MAX_TIMER_DELAY = 2_147_483_647;

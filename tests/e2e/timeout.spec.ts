@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { INestApplication, Injectable, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Timeout } from '../../lib/decorators/index.js';
-import { DUPLICATE_SCHEDULER } from '../../lib/schedule.messages.js';
+import {
+  DELAY_TOO_LONG,
+  DUPLICATE_SCHEDULER,
+} from '../../lib/schedule.messages.js';
 import { ScheduleModule } from '../../lib/schedule.module.js';
 import { SchedulerRegistry } from '../../lib/scheduler.registry.js';
 import { AppModule } from '../src/app.module.js';
@@ -196,6 +199,31 @@ describe('Timeout', () => {
       );
     },
   );
+
+  it('should reject a timeout longer than a timer can wait', async () => {
+    const onTimeout = vi.fn();
+
+    @Injectable()
+    class NextMonthService {
+      @Timeout('next-month', 30 * 24 * 60 * 60 * 1000)
+      handleTimeout() {
+        onTimeout();
+      }
+    }
+
+    const module = await Test.createTestingModule({
+      imports: [ScheduleModule.forRoot()],
+      providers: [NextMonthService],
+    }).compile();
+    const longApp = module.createNestApplication();
+
+    await expect(longApp.init()).rejects.toThrow(
+      DELAY_TOO_LONG('Timeout', 'next-month', 2_592_000_000),
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onTimeout).not.toHaveBeenCalled();
+    await longApp.close();
+  });
 
   afterEach(async () => {
     await app.close();

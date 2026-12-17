@@ -8,18 +8,24 @@ import {
 
 /**
  * Schedules an interval (`setInterval`).
+ * The delay is in milliseconds, at most 2147483647 (about 24.8 days), the
+ * longest a Node timer can wait: a longer one fails at startup.
  * 
  * @publicApi
  */
 export function Interval(timeout: number): MethodDecorator;
 /**
  * Schedules an interval (`setInterval`).
+ * The delay is in milliseconds, at most 2147483647 (about 24.8 days), the
+ * longest a Node timer can wait: a longer one fails at startup.
  * 
  * @publicApi
  */
 export function Interval(name: string, timeout: number): MethodDecorator;
 /**
  * Schedules an interval (`setInterval`).
+ * The delay is in milliseconds, at most 2147483647 (about 24.8 days), the
+ * longest a Node timer can wait: a longer one fails at startup.
  * 
  * @publicApi
  */

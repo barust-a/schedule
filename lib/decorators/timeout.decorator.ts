@@ -8,18 +8,24 @@ import {
 
 /**
  * Schedules a timeout (`setTimeout`).
+ * The delay is in milliseconds, at most 2147483647 (about 24.8 days), the
+ * longest a Node timer can wait: a longer one fails at startup.
  * 
  * @publicApi
  */
 export function Timeout(timeout: number): MethodDecorator;
 /**
  * Schedules a timeout (`setTimeout`).
+ * The delay is in milliseconds, at most 2147483647 (about 24.8 days), the
+ * longest a Node timer can wait: a longer one fails at startup.
  * 
  * @publicApi
  */
 export function Timeout(name: string, timeout: number): MethodDecorator;
 /**
  * Schedules a timeout (`setTimeout`).
+ * The delay is in milliseconds, at most 2147483647 (about 24.8 days), the
+ * longest a Node timer can wait: a longer one fails at startup.
  * 
  * @publicApi
  */

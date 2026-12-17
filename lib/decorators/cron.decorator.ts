@@ -58,6 +58,8 @@ export type CronOptions = {
    * Subsequent runs follow the normal cron schedule.
    * Useful when the job depends on resources that are not yet ready at application startup
    * (e.g. database connections, cache warm-up, external services).
+   * At most 2147483647 ms (about 24.8 days), the longest a Node timer can wait: a longer
+   * one fails at startup.
    */
   initialDelay?: number;
 } & ( // make timeZone & utcOffset mutually exclusive

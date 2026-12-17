@@ -5,7 +5,8 @@ import {
 } from '@nestjs/common';
 import { CronCallback, CronJob, CronJobParams } from 'cron';
 import { CronOptions } from './decorators/cron.decorator.js';
-import { DUPLICATE_SCHEDULER } from './schedule.messages.js';
+import { MAX_TIMER_DELAY } from './schedule.constants.js';
+import { DELAY_TOO_LONG, DUPLICATE_SCHEDULER } from './schedule.messages.js';
 import { SchedulerRegistry } from './scheduler.registry.js';
 
 type TargetHost = { target: Function };
@@ -134,6 +135,7 @@ export class SchedulerOrchestrator
     if (Object.hasOwn(this.timeouts, name)) {
       throw new Error(DUPLICATE_SCHEDULER('Timeout', name));
     }
+    this.assertTimerDelay('Timeout', name, timeout);
     this.timeouts[name] = {
       target: methodRef,
       timeout,
@@ -144,6 +146,7 @@ export class SchedulerOrchestrator
     if (Object.hasOwn(this.intervals, name)) {
       throw new Error(DUPLICATE_SCHEDULER('Interval', name));
     }
+    this.assertTimerDelay('Interval', name, timeout);
     this.intervals[name] = {
       target: methodRef,
       timeout,
@@ -158,9 +161,20 @@ export class SchedulerOrchestrator
     if (Object.hasOwn(this.cronJobs, name)) {
       throw new Error(DUPLICATE_SCHEDULER('Cron Job', name));
     }
+    if (options.initialDelay !== undefined) {
+      this.assertTimerDelay('Cron Job', name, options.initialDelay);
+    }
     this.cronJobs[name] = {
       target: methodRef,
       options,
     };
+  }
+
+  // setTimeout and setInterval run a longer delay after 1ms, with only a
+  // TimeoutOverflowWarning: a monthly interval would run every millisecond.
+  private assertTimerDelay(schedulerName: string, name: string, delay: number) {
+    if (delay > MAX_TIMER_DELAY) {
+      throw new Error(DELAY_TOO_LONG(schedulerName, name, delay));
+    }
   }
 }
